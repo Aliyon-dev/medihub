@@ -1,0 +1,14 @@
+
+> iot-app@1.0.0 web
+> expo start --web
+
+Starting project at /app
+Starting Metro Bundler
+
+Waiting on http://localhost:8081
+Logs for your project will appear below.
+Web ./index.ts ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web ./index.ts ▓▓▓▓▓▓▓▓▓░░░░░░░ 60.1% (176/279)
+Web ./index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 94.2% (572/593)
+Web Bundled 7535ms index.ts (616 modules)
+ LOG  [web] Logs will appear in the browser console
