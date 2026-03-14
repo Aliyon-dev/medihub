@@ -1,51 +1,189 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBleContext } from '../context/BleContext';
 
 export default function ConnectionScreen() {
+  const ble = useBleContext();
+  const [currentTime, setCurrentTime] = useState<string>('');
+  const [deviceSignal, setDeviceSignal] = useState<string>('Unknown');
+
+  // Update current time every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+      setCurrentTime(`${hours}:${minutes}:${seconds} ${ampm}`);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Update device signal strength when scanning
+  useEffect(() => {
+    if (ble.devices.length > 0) {
+      const getSignal = async () => {
+        const signal = await ble.getDeviceSignalStrength(ble.devices[0]);
+        setDeviceSignal(signal);
+      };
+      getSignal();
+    }
+  }, [ble.devices]);
+
+  const handleSearch = () => {
+    console.warn('Search button pressed');
+    if (ble.isScanning) {
+      console.warn('Stopping scan');
+      ble.stopScan();
+    } else {
+      ble.startScan();
+      console.warn('Starting scan');
+    }
+  };
+
+  const handleConnect = async () => {
+    if (ble.isConnected && ble.connectedDevice) {
+      await ble.disconnectFromDevice();
+    } else if (ble.devices.length > 0) {
+      const success = await ble.connectToDevice(ble.devices[0]);
+      if (!success) {
+        Alert.alert('Connection Failed', ble.error || 'Failed to connect to device');
+      }
+    } else {
+      Alert.alert('No Devices', 'No devices found. Please scan first.');
+    }
+  };
+
+  const handleSyncTime = async () => {
+    const success = await ble.syncTimeToDevice();
+    if (success) {
+      Alert.alert('Success', 'Time synced successfully');
+    } else {
+      Alert.alert('Sync Failed', ble.error || 'Failed to sync time');
+    }
+  };
+
+  const getStatusIcon = () => {
+    if (ble.connectionStatus === 'connected') {
+      return { name: 'check-circle' as const, color: '#10b981' };
+    } else if (ble.connectionStatus === 'connecting') {
+      return { name: 'schedule' as const, color: '#f59e0b' };
+    }
+    return { name: 'error' as const, color: '#d32f2f' };
+  };
+
+  const getStatusText = () => {
+    switch (ble.connectionStatus) {
+      case 'connected':
+        return 'CONNECTED';
+      case 'connecting':
+        return 'CONNECTING...';
+      case 'disconnecting':
+        return 'DISCONNECTING...';
+      default:
+        return 'DISCONNECTED';
+    }
+  };
+
+  const getStatusColor = () => {
+    if (ble.connectionStatus === 'connected') {
+      return '#d1fae5';
+    } else if (ble.connectionStatus === 'connecting') {
+      return '#fef3c7';
+    }
+    return '#fef2f2';
+  };
+
+  const getStatusTextColor = () => {
+    if (ble.connectionStatus === 'connected') {
+      return '#10b981';
+    } else if (ble.connectionStatus === 'connecting') {
+      return '#f59e0b';
+    }
+    return '#d32f2f';
+  };
+
+  const statusIcon = getStatusIcon();
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         {/* Header */}
         <View style={styles.header}>
           <MaterialIcons name="medical-services" size={28} color="#0056b2" />
-          <Text style={styles.headerTitle}>Device Connection</Text>
+          <Text style={styles.headerTitle}>Sadia</Text>
         </View>
 
         {/* Status Banner */}
         <View style={styles.statusCard}>
           <Text style={styles.statusLabel}>DISPENSER STATUS</Text>
-          <View style={styles.statusBadge}>
-            <MaterialIcons name="error" size={20} color="#d32f2f" />
-            <Text style={styles.statusText}>DISCONNECTED</Text>
+          <View style={[styles.statusBadge, { backgroundColor: getStatusColor() }]}>
+            <MaterialIcons name={statusIcon.name} size={20} color={statusIcon.color} />
+            <Text style={[styles.statusText, { color: getStatusTextColor() }]}>
+              {getStatusText()}
+            </Text>
           </View>
-          <Text style={styles.statusDescription}>ZAM_MED_01 is not currently paired.</Text>
+          <Text style={styles.statusDescription}>
+            {ble.connectedDevice ? ble.connectedDevice.name : 'ZAM_MED_01'} is {ble.isConnected ? 'connected' : 'not currently connected'}.
+          </Text>
+          {ble.error && <Text style={styles.errorText}>{ble.error}</Text>}
         </View>
 
         {/* Search Action */}
-        <TouchableOpacity style={styles.searchButton}>
-          <MaterialIcons name="search" size={24} color="#fff" />
-          <Text style={styles.searchButtonText}>Search for Dispenser</Text>
+        <TouchableOpacity
+          style={[styles.searchButton, ble.isLoading && styles.buttonDisabled]}
+          onPress={handleSearch}
+          disabled={ble.isLoading}
+        >
+          {ble.isScanning ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <MaterialIcons name="search" size={24} color="#fff" />
+          )}
+          <Text style={styles.searchButtonText}>
+            {ble.isScanning ? 'Scanning...' : 'Search for Dispenser'}
+          </Text>
         </TouchableOpacity>
 
         {/* Found Device List */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Found Devices</Text>
-          <View style={styles.deviceCard}>
-            <View style={styles.deviceInfo}>
-              <View style={styles.deviceIconContainer}>
-                <MaterialIcons name="bluetooth" size={24} color="#0056b2" />
+        {ble.devices.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Found Devices ({ble.devices.length})</Text>
+            {ble.devices.map((device) => (
+              <View key={device.id} style={styles.deviceCard}>
+                <View style={styles.deviceInfo}>
+                  <View style={styles.deviceIconContainer}>
+                    <MaterialIcons name="bluetooth" size={24} color="#0056b2" />
+                  </View>
+                  <View>
+                    <Text style={styles.deviceName}>{device.name || 'Unknown Device'}</Text>
+                    <Text style={styles.deviceSignal}>Signal: {deviceSignal}</Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.connectButton,
+                    (ble.isLoading || ble.connectionStatus === 'connecting') && styles.connectButtonActive,
+                  ]}
+                  onPress={handleConnect}
+                  disabled={ble.isLoading || ble.connectionStatus === 'connecting'}
+                >
+                  {ble.isLoading && ble.connectionStatus === 'connecting' ? (
+                    <ActivityIndicator color="#fff" size="small" />
+                  ) : (
+                    <Text style={styles.connectButtonText}>
+                      {ble.isConnected ? 'DISCONNECT' : 'CONNECT'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
               </View>
-              <View>
-                <Text style={styles.deviceName}>ZAM_MED_01</Text>
-                <Text style={styles.deviceSignal}>Signal: Strong</Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.connectButton}>
-              <Text style={styles.connectButtonText}>CONNECT</Text>
-            </TouchableOpacity>
+            ))}
           </View>
-        </View>
+        )}
 
         {/* Time Sync Section */}
         <View style={styles.timeSyncCard}>
@@ -55,15 +193,35 @@ export default function ConnectionScreen() {
               <Text style={styles.systemTimeText}>System Time</Text>
             </View>
             <View style={styles.timeDisplay}>
-              <Text style={styles.timeDisplayText}>14:32:05 PM</Text>
+              <Text style={styles.timeDisplayText}>{currentTime || '--:--:-- --'}</Text>
             </View>
           </View>
           <View style={styles.syncContainer}>
-            <TouchableOpacity style={styles.syncButton} disabled={true}>
-              <MaterialIcons name="sync" size={20} color="#94a3b8" />
-              <Text style={styles.syncButtonText}>SYNC TIME</Text>
+            <TouchableOpacity
+              style={[
+                styles.syncButton,
+                ble.isConnected && styles.syncButtonActive,
+                (ble.isLoading || !ble.isConnected) && styles.syncButtonDisabled,
+              ]}
+              onPress={handleSyncTime}
+              disabled={!ble.isConnected || ble.isLoading}
+            >
+              {ble.isLoading ? (
+                <ActivityIndicator color={ble.isConnected ? '#0056b2' : '#94a3b8'} size="small" />
+              ) : (
+                <MaterialIcons
+                  name="sync"
+                  size={20}
+                  color={ble.isConnected ? '#0056b2' : '#94a3b8'}
+                />
+              )}
+              <Text style={[styles.syncButtonText, ble.isConnected && styles.syncButtonTextActive]}>
+                SYNC TIME
+              </Text>
             </TouchableOpacity>
-            <Text style={styles.syncHelpText}>Device must be connected to sync time.</Text>
+            <Text style={styles.syncHelpText}>
+              {ble.isConnected ? 'Ready to sync' : 'Device must be connected to sync time.'}
+            </Text>
           </View>
         </View>
       </ScrollView>
@@ -118,14 +276,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#fef2f2',
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 999,
     marginBottom: 16,
   },
   statusText: {
-    color: '#d32f2f',
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: 1.5,
@@ -133,6 +289,12 @@ const styles = StyleSheet.create({
   statusDescription: {
     color: '#64748b',
     fontSize: 16,
+    fontWeight: '500',
+  },
+  errorText: {
+    color: '#d32f2f',
+    fontSize: 12,
+    marginTop: 8,
     fontWeight: '500',
   },
   searchButton: {
@@ -149,6 +311,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 4,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   searchButtonText: {
     color: '#fff',
@@ -182,6 +347,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    flex: 1,
   },
   deviceIconContainer: {
     backgroundColor: '#f1f5f9',
@@ -203,6 +369,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 10,
+  },
+  connectButtonActive: {
+    backgroundColor: '#d32f2f',
   },
   connectButtonText: {
     color: '#fff',
@@ -263,11 +432,22 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
   },
+  syncButtonActive: {
+    backgroundColor: '#f0f9ff',
+    borderColor: '#0056b2',
+    borderStyle: 'solid',
+  },
+  syncButtonDisabled: {
+    opacity: 0.6,
+  },
   syncButtonText: {
     color: '#94a3b8',
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  syncButtonTextActive: {
+    color: '#0056b2',
   },
   syncHelpText: {
     textAlign: 'center',
