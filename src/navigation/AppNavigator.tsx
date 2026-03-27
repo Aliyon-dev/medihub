@@ -26,8 +26,38 @@ export default function AppNavigator() {
 
           return <MaterialIcons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#0056b2',
-        tabBarInactiveTintColor: 'gray',
+        tabBarActiveTintColor: '#006AFF',
+        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarStyle: {
+          position: 'absolute',
+          bottom: 24,
+          marginHorizontal: '5%',
+          alignSelf: 'center',
+          left: 0,
+          right: 0,
+          backgroundColor: '#FFFFFF',
+          borderRadius: 100,
+          paddingBottom: 24,
+          paddingTop: 8,
+          height: 70,
+          borderTopWidth: 0,
+          width: '90%',
+          elevation: 0,
+          shadowColor: 'grey',
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0.03,
+          shadowRadius: 2,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+          marginTop: -2,
+        },
         headerShown: false,
       })}
     >

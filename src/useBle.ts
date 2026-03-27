@@ -10,7 +10,7 @@ const bleManager = new BleManager();
 const DISPENSER_SERVICE_UUID = '12345678-1234-1234-1234-1234567890ab';
 const COMMAND_UUID = '12345678-1234-1234-1234-1234567890ac';
 const TIME_SYNC_CHARACTERISTIC_UUID = '12345678-1234-1234-1234-1234567890ad'; // Current Time characteristic
-const MEDICATION_SCHEDULE_UUID = 'a3fe'; // Custom medication schedule characteristic
+const MEDICATION_SCHEDULE_UUID = '0000a3fe-0000-1000-8000-00805f9b34fb'; // Custom medication schedule characteristic
 
 export interface MedicationSchedule {
   id: string;
