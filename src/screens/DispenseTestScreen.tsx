@@ -12,10 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBleContext } from '../context/BleContext';
 
 const SERVOS = [
-  { id: 1, label: 'Servo 1', command: 'SERVO:1', color: '#0056b2', bg: '#e0f2fe' },
-  { id: 2, label: 'Servo 2', command: 'SERVO:2', color: '#7c3aed', bg: '#ede9fe' },
-  { id: 3, label: 'Servo 3', command: 'SERVO:3', color: '#059669', bg: '#d1fae5' },
-  { id: 4, label: 'Servo 4', command: 'SERVO:4', color: '#d97706', bg: '#fef3c7' },
+  { id: 1, label: 'Servo 1', command: 'DISPENSE_1', color: '#0056b2', bg: '#e0f2fe' },
+  { id: 2, label: 'Servo 2', command: 'DISPENSE_2', color: '#7c3aed', bg: '#ede9fe' },
+  { id: 3, label: 'Servo 3', command: 'DISPENSE_3', color: '#059669', bg: '#d1fae5' },
+  { id: 4, label: 'Servo 4', command: 'DISPENSE_4', color: '#d97706', bg: '#fef3c7' },
 ];
 
 export default function DispenseTestScreen() {
