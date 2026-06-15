@@ -4,6 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import DashboardScreen from '../screens/DashboardScreen';
 import ConnectionScreen from '../screens/ConnectionScreen';
 import SchedulesScreen from '../screens/SchedulesScreen';
+import DispenseTestScreen from '../screens/DispenseTestScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -20,6 +21,8 @@ export default function AppNavigator() {
             iconName = 'link';
           } else if (route.name === 'Schedules') {
             iconName = 'calendar-today';
+          } else if (route.name === 'Test') {
+            iconName = 'build';
           } else {
             iconName = 'error';
           }
@@ -64,6 +67,7 @@ export default function AppNavigator() {
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Home' }} />
       <Tab.Screen name="Connection" component={ConnectionScreen} />
       <Tab.Screen name="Schedules" component={SchedulesScreen} />
+      <Tab.Screen name="Test" component={DispenseTestScreen} options={{ title: 'Test' }} />
     </Tab.Navigator>
   );
 }
