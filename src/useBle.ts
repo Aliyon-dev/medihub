@@ -361,6 +361,7 @@ export const useBle = () => {
       // Write to medication schedule characteristic (reusing for custom messages)
       await state.connectedDevice.writeCharacteristicWithResponseForService(
         DISPENSER_SERVICE_UUID,
+        // Assuming COMMAND_UUID is used for sending commands
         MEDICATION_SCHEDULE_UUID,
         base64Message
       );
